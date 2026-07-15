@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Eco Lifestyle Agent — AI-powered sustainability advisor using IBM Watsonx.ai and Granite models" />
+  <title>🌱 Eco Lifestyle Agent — IBM Watsonx.ai</title>
+
+  <!-- Bootstrap 5 -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        crossorigin="anonymous" />
+
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+        crossorigin="anonymous" />
+
+  <!-- Custom Stylesheet -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌱</text></svg>" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     TOP NAVIGATION BAR
+═══════════════════════════════════════════════════════════════ -->
+<nav class="navbar-eco d-flex align-items-center justify-content-between">
+  <!-- Left: Hamburger + Brand -->
+  <div class="d-flex align-items-center gap-3">
+    <button class="btn p-1 text-white d-lg-none" onclick="toggleSidebar()" aria-label="Menu">
+      <i class="bi bi-list fs-4"></i>
+    </button>
+    <a href="#" class="navbar-brand-eco" onclick="showPanel('dashboard')">
+      <div class="brand-icon">🌱</div>
+      <span>Eco<span style="font-weight:400;">Lifestyle</span> Agent</span>
+      <span class="nav-badge">Watsonx.ai</span>
+    </a>
+  </div>
+
+  <!-- Right: Model badge + Region + Dark Mode -->
+  <div class="d-flex align-items-center gap-3">
+    <span id="model-badge"
+          style="font-size:0.72rem;background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.9);
+                 padding:3px 10px;border-radius:20px;font-weight:600;display:none;"
+          class="d-none d-md-inline">
+      ibm/granite-3-8b-instruct
+    </span>
+    <span id="region-badge"
+          style="font-size:0.72rem;background:rgba(255,255,255,0.12);color:rgba(255,255,255,0.9);
+                 padding:3px 10px;border-radius:20px;font-weight:600;">
+      🌍 US
+    </span>
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode" title="Toggle theme">
+      <span id="theme-icon" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:0.75rem;">🌙</span>
+    </button>
+  </div>
+</nav>
+
+<!-- Sidebar Overlay (mobile) -->
+<div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     APP LAYOUT: SIDEBAR + MAIN
+═══════════════════════════════════════════════════════════════ -->
+<div class="app-layout">
+
+  <!-- ─── SIDEBAR ─────────────────────────────────────────── -->
+  <aside id="sidebar" class="sidebar">
+
+    <!-- Navigation -->
+    <div class="sidebar-section">
+      <div class="sidebar-label">Navigation</div>
+
+      <button class="nav-item-eco active" data-panel="dashboard" onclick="showPanel('dashboard')">
+        <span class="nav-icon">📊</span> Dashboard
+      </button>
+      <button class="nav-item-eco" data-panel="chat" onclick="showPanel('chat')">
+        <span class="nav-icon">💬</span> AI Chat
+      </button>
+      <button class="nav-item-eco" data-panel="carbon" onclick="showPanel('carbon')">
+        <span class="nav-icon">🧮</span> Carbon Calculator
+      </button>
+      <button class="nav-item-eco" data-panel="habits" onclick="showPanel('habits')">
+        <span class="nav-icon">✅</span> Habit Tracker
+      </button>
+      <button class="nav-item-eco" data-panel="recycling" onclick="showPanel('recycling')">
+        <span class="nav-icon">♻️</span> Recycling Guide
+      </button>
+      <button class="nav-item-eco" data-panel="products" onclick="showPanel('products')">
+        <span class="nav-icon">🛒</span> Green Products
+      </button>
+      <button class="nav-item-eco" data-panel="schemes" onclick="showPanel('schemes')">
+        <span class="nav-icon">🏛️</span> Local Schemes
+      </button>
+    </div>
+
+    <!-- Quick Eco Tips -->
+    <div class="sidebar-section">
+      <div class="sidebar-label">Quick Actions</div>
+      <button class="nav-item-eco"
+              onclick="useQuickPrompt('What are 5 easy ways I can reduce my carbon footprint at home?');showPanel('chat')">
+        <span class="nav-icon">💡</span> Home Tips
+      </button>
+      <button class="nav-item-eco"
+              onclick="useQuickPrompt('How can I reduce my food-related carbon emissions?');showPanel('chat')">
+        <span class="nav-icon">🥦</span> Food Guide
+      </button>
+      <button class="nav-item-eco"
+              onclick="useQuickPrompt('What are the best sustainable transport options for daily commuting?');showPanel('chat')">
+        <span class="nav-icon">🚲</span> Green Travel
+      </button>
+      <button class="nav-item-eco"
+              onclick="useQuickPrompt('Help me understand climate change and what I can personally do about it.');showPanel('chat')">
+        <span class="nav-icon">🌍</span> Climate Facts
+      </button>
+    </div>
+
+    <!-- About Section -->
+    <div class="sidebar-section" style="margin-top:auto;padding-top:1rem;">
+      <div class="sidebar-label">Powered by</div>
+      <div style="padding:0.75rem;background:var(--bg-card);border:1px solid var(--border-color);
+                  border-radius:10px;font-size:0.78rem;color:var(--text-muted);line-height:1.6;">
+        <div style="font-weight:700;color:var(--text-secondary);margin-bottom:0.4rem;">🤖 IBM Watsonx.ai</div>
+        <div>Granite 3 Language Model</div>
+        <div>RAG Knowledge Base</div>
+        <div>Sustainability Science</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ─── MAIN CONTENT ─────────────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- ═══════════════════════════════════════════════════════
+         PANEL 1: DASHBOARD
+    ═══════════════════════════════════════════════════════ -->
+    <section id="panel-dashboard" class="panel active">
+
+      <!-- Welcome Hero -->
+      <div class="welcome-hero">
+        <h1>🌿 Welcome to Your Eco Lifestyle Agent</h1>
+        <p>AI-powered sustainability advisor built on IBM Watsonx.ai &amp; Granite 3 • Making green living easy, one habit at a time</p>
+      </div>
+
+      <!-- Stat Grid -->
+      <div class="stat-grid mb-4">
+        <div class="stat-card">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-value" id="stat-eco-score">0</div>
+          <div class="stat-label">Eco Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="stat-habits-done">0</div>
+          <div class="stat-label">Habits Completed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📋</div>
+          <div class="stat-value" id="stat-habits-total">0</div>
+          <div class="stat-label">Total Habits</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💬</div>
+          <div class="stat-value" id="stat-chats">0</div>
+          <div class="stat-label">Chat Sessions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📚</div>
+          <div class="stat-value" id="stat-kb-entries">10</div>
+          <div class="stat-label">Knowledge Entries</div>
+        </div>
+      </div>
+
+      <!-- Two-column layout: score + feature cards -->
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:1.5rem;margin-bottom:1.5rem;" class="score-features-grid">
+
+        <!-- Eco Score Ring -->
+        <div class="eco-card">
+          <div class="card-header-eco">
+            <div class="card-title-eco">🎯 Your Eco Score</div>
+          </div>
+          <div class="score-ring-wrapper">
+            <div class="score-ring">
+              <svg width="140" height="140" viewBox="0 0 140 140">
+                <circle class="ring-bg" cx="70" cy="70" r="60"></circle>
+                <circle class="ring-fill" cx="70" cy="70" r="60"></circle>
+              </svg>
+              <div class="score-center">
+                <div class="score-number" id="score-number">0</div>
+                <div class="score-text">/ 100</div>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center;font-size:0.82rem;color:var(--text-muted);">
+            Complete habits &amp; chat to improve your score!
+          </div>
+        </div>
+
+        <!-- Feature Quick Access -->
+        <div class="eco-card">
+          <div class="card-header-eco">
+            <div class="card-title-eco">⚡ Quick Access</div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;">
+
+            <button class="eco-card" style="cursor:pointer;text-align:left;border:2px solid transparent;"
+                    onclick="showPanel('chat')">
+              <div style="font-size:2rem;margin-bottom:0.5rem;">💬</div>
+              <div style="font-weight:700;font-size:0.9rem;">AI Chat</div>
+              <div style="font-size:0.78rem;color:var(--text-muted);">Ask EcoGuide anything</div>
+            </button>
+
+            <button class="eco-card" style="cursor:pointer;text-align:left;border:2px solid transparent;"
+                    onclick="showPanel('carbon')">
+              <div style="font-size:2rem;margin-bottom:0.5rem;">🧮</div>
+              <div style="font-weight:700;font-size:0.9rem;">Carbon Calculator</div>
+              <div style="font-size:0.78rem;color:var(--text-muted);">Measure your impact</div>
+            </button>
+
+            <button class="eco-card" style="cursor:pointer;text-align:left;border:2px solid transparent;"
+                    onclick="showPanel('habits')">
+              <div style="font-size:2rem;margin-bottom:0.5rem;">🌱</div>
+              <div style="font-weight:700;font-size:0.9rem;">Habit Tracker</div>
+              <div style="font-size:0.78rem;color:var(--text-muted);">Build eco habits</div>
+            </button>
+
+            <button class="eco-card" style="cursor:pointer;text-align:left;border:2px solid transparent;"
+                    onclick="showPanel('recycling')">
+              <div style="font-size:2rem;margin-bottom:0.5rem;">♻️</div>
+              <div style="font-weight:700;font-size:0.9rem;">Recycling Guide</div>
+              <div style="font-size:0.78rem;color:var(--text-muted);">What goes where</div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Key Environmental Facts Banner -->
+      <div class="eco-card mb-3">
+        <div class="card-header-eco">
+          <div class="card-title-eco">🌍 Key Environmental Facts</div>
+          <span class="rag-badge">📚 IPCC / EPA verified</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;">
+          <div class="eco-alert eco-alert-warning">
+            <div>
+              <strong>🌡️ +1.1°C</strong><br>
+              <span style="font-size:0.82rem;">Global temperature rise above pre-industrial levels (IPCC AR6)</span>
+            </div>
+          </div>
+          <div class="eco-alert eco-alert-success">
+            <div>
+              <strong>💡 75%</strong><br>
+              <span style="font-size:0.82rem;">Energy savings from switching all bulbs to LED</span>
+            </div>
+          </div>
+          <div class="eco-alert eco-alert-info">
+            <div>
+              <strong>🥩 27 kg CO₂e</strong><br>
+              <span style="font-size:0.82rem;">Emissions per kilogram of beef produced</span>
+            </div>
+          </div>
+          <div class="eco-alert eco-alert-success">
+            <div>
+              <strong>🚲 0 g CO₂e</strong><br>
+              <span style="font-size:0.82rem;">Emissions per km cycling or walking</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- IBM Watsonx Info Banner -->
+      <div class="eco-card" style="background:linear-gradient(135deg,rgba(59,130,246,0.05),rgba(124,92,216,0.05));border-color:rgba(59,130,246,0.2);">
+        <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+          <div style="font-size:2.5rem;">🤖</div>
+          <div>
+            <div style="font-weight:700;font-size:1rem;color:var(--text-primary);">Powered by IBM Watsonx.ai</div>
+            <div style="font-size:0.85rem;color:var(--text-secondary);line-height:1.5;">
+              This agent uses <strong>IBM Granite 3</strong> language models with
+              <strong>Retrieval-Augmented Generation (RAG)</strong> to deliver
+              accurate, knowledge-grounded sustainability advice.
+            </div>
+          </div>
+          <button class="btn-eco btn-eco-primary ms-auto" onclick="showPanel('chat')" style="flex-shrink:0;">
+            Start Chatting →
+          </button>
+        </div>
+      </div>
+
+    </section><!-- /panel-dashboard -->
+
+
+    <!-- ═══════════════════════════════════════════════════════
+         PANEL 2: AI CHAT
+    ═══════════════════════════════════════════════════════ -->
+    <section id="panel-chat" class="panel">
+      <div class="chat-container">
+
+        <!-- Chat Header -->
+        <div class="chat-header">
+          <div class="chat-header-info">
+            <div class="agent-avatar">🌱</div>
+            <div>
+              <div class="agent-name">EcoGuide</div>
+              <div class="agent-status">
+                <span class="status-dot"></span>
+                AI Sustainability Advisor • IBM Watsonx.ai
+              </div>
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn-eco btn-eco-ghost" style="font-size:0.8rem;padding:0.4rem 0.8rem;"
+                    onclick="clearChat()">
+              🗑️ Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div id="chat-messages" class="chat-messages"></div>
+
+        <!-- Quick Prompts -->
+        <div class="quick-prompts">
+          <button class="quick-prompt-btn"
+                  onclick="useQuickPrompt('How can I reduce my home energy bills and carbon footprint?')">
+            💡 Home Energy
+          </button>
+          <button class="quick-prompt-btn"
+                  onclick="useQuickPrompt('What sustainable food swaps can I make to reduce my carbon footprint?')">
+            🥦 Food Swaps
+          </button>
+          <button class="quick-prompt-btn"
+                  onclick="useQuickPrompt('What is my best option for sustainable commuting?')">
+            🚲 Green Travel
+          </button>
+          <button class="quick-prompt-btn"
+                  onclick="useQuickPrompt('How do I reduce plastic waste in my home?')">
+            ♻️ Zero Waste
+          </button>
+          <button class="quick-prompt-btn"
+                  onclick="useQuickPrompt('How can I save water at home?')">
+            💧 Save Water
+          </button>
+          <button class="quick-prompt-btn"
+                  onclick="useQuickPrompt('What solar panel options are available for a small home?')">
+            ☀️ Solar Energy
+          </button>
+          <button class="quick-prompt-btn"
+                  onclick="useQuickPrompt('How can I support local biodiversity in my garden?')">
+            🌸 Biodiversity
+          </button>
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-area">
+          <div class="chat-input-wrapper">
+            <textarea id="chat-input" placeholder="Ask EcoGuide anything about sustainable living..."
+                      rows="1" aria-label="Chat message"></textarea>
+            <button id="send-btn" class="send-btn" onclick="sendMessage()" aria-label="Send">
+              <i class="bi bi-send-fill"></i>
+            </button>
+          </div>
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.4rem;text-align:center;">
+            Press <kbd>Enter</kbd> to send • <kbd>Shift+Enter</kbd> for new line •
+            Responses powered by IBM Granite 3 + RAG
+          </div>
+        </div>
+
+      </div>
+    </section><!-- /panel-chat -->
+
+
+    <!-- ═══════════════════════════════════════════════════════
+         PANEL 3: CARBON CALCULATOR
+    ═══════════════════════════════════════════════════════ -->
+    <section id="panel-carbon" class="panel">
+      <div class="section-title">🧮 Carbon Footprint Calculator</div>
+      <p class="sub-title">
+        Calculate the CO₂ equivalent of your activities and get AI-powered personalised reduction tips.
+      </p>
+
+      <div class="calc-grid">
+
+        <!-- Calculator Form -->
+        <div class="eco-card">
+          <div class="card-header-eco">
+            <div class="card-title-eco">📊 Calculate Impact</div>
+          </div>
+
+          <form id="carbon-form">
+            <div class="mb-3">
+              <label class="eco-label" for="carbon-category">Category</label>
+              <select id="carbon-category" class="eco-select">
+                <option value="transport">🚗 Transport</option>
+                <option value="energy">⚡ Energy</option>
+                <option value="food">🍽️ Food</option>
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label class="eco-label" for="carbon-activity">Activity</label>
+              <select id="carbon-activity" class="eco-select"></select>
+            </div>
+
+            <div class="mb-3">
+              <label class="eco-label" for="carbon-value">
+                Amount (<span id="unit-label">km</span>)
+              </label>
+              <input type="number" id="carbon-value" class="eco-input"
+                     placeholder="e.g. 100" min="0.001" step="any" required />
+            </div>
+
+            <button id="calc-btn" type="submit" class="btn-eco btn-eco-primary w-100">
+              🧮 Calculate Impact
+            </button>
+          </form>
+
+          <div id="carbon-result"></div>
+        </div>
+
+        <!-- Reference Factors Panel -->
+        <div>
+          <div class="eco-card mb-3">
+            <div class="card-header-eco">
+              <div class="card-title-eco">📋 Emission Factors Reference</div>
+            </div>
+            <div style="font-size:0.83rem;line-height:1.8;color:var(--text-secondary);">
+              <strong>Transport (kg CO₂e per km):</strong><br>
+              🚗 Petrol car: 0.171 · 🔋 EV: 0.047 · 🚌 Bus: 0.089 · 🚂 Train: 0.041 ·
+              ✈️ Domestic flight: 0.255<br><br>
+              <strong>Energy (kg CO₂e per kWh):</strong><br>
+              ⚡ US grid: 0.386 · 🇬🇧 UK grid: 0.233 · 🇪🇺 EU grid: 0.275 · 🔥 Natural gas: 0.185<br><br>
+              <strong>Food (kg CO₂e per kg):</strong><br>
+              🥩 Beef: 27.0 · 🍗 Chicken: 6.9 · 🫘 Lentils: 0.9 · 🥦 Vegetables: 2.0
+            </div>
+          </div>
+
+          <div class="eco-card">
+            <div class="card-header-eco">
+              <div class="card-title-eco">🌍 Global Benchmarks</div>
+            </div>
+            <div style="font-size:0.83rem;line-height:1.9;color:var(--text-secondary);">
+              <div class="d-flex justify-content-between">
+                <span>🇺🇸 US Average</span><span class="fw-700 text-eco">14.5 tonnes/yr</span>
+              </div>
+              <div class="eco-progress mb-2"><div class="eco-progress-fill" style="width:100%"></div></div>
+              <div class="d-flex justify-content-between">
+                <span>🇪🇺 EU Average</span><span class="fw-700 text-eco">6.8 tonnes/yr</span>
+              </div>
+              <div class="eco-progress mb-2"><div class="eco-progress-fill" style="width:47%"></div></div>
+              <div class="d-flex justify-content-between">
+                <span>🇬🇧 UK Average</span><span class="fw-700 text-eco">5.5 tonnes/yr</span>
+              </div>
+              <div class="eco-progress mb-2"><div class="eco-progress-fill" style="width:38%"></div></div>
+              <div class="d-flex justify-content-between">
+                <span>🌍 Global Average</span><span class="fw-700 text-eco">4.0 tonnes/yr</span>
+              </div>
+              <div class="eco-progress mb-2"><div class="eco-progress-fill" style="width:28%"></div></div>
+              <div class="d-flex justify-content-between">
+                <span>✅ IPCC Target 2050</span><span class="fw-700" style="color:var(--eco-teal);">&lt;2 tonnes/yr</span>
+              </div>
+              <div class="eco-progress mb-2"><div class="eco-progress-fill" style="width:14%;background:var(--eco-teal);"></div></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section><!-- /panel-carbon -->
+
+
+    <!-- ═══════════════════════════════════════════════════════
+         PANEL 4: HABIT TRACKER
+    ═══════════════════════════════════════════════════════ -->
+    <section id="panel-habits" class="panel">
+      <div class="section-title">✅ Eco Habit Tracker</div>
+      <p class="sub-title">
+        Build sustainable habits day by day. Track your streaks and progress toward a greener lifestyle.
+      </p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;" class="habits-main-grid">
+
+        <!-- Add Habit -->
+        <div>
+          <div class="eco-card mb-3">
+            <div class="card-header-eco">
+              <div class="card-title-eco">➕ Add New Habit</div>
+            </div>
+            <form id="habit-form">
+              <input type="text" id="habit-input" class="eco-input mb-3"
+                     placeholder="e.g. Walk to the shops instead of drive"
+                     maxlength="120" required />
+              <button type="submit" class="btn-eco btn-eco-primary w-100">
+                🌱 Add Eco Habit
+              </button>
+            </form>
+          </div>
+
+          <!-- Suggested Habits -->
+          <div class="eco-card">
+            <div class="card-header-eco">
+              <div class="card-title-eco">💡 Suggested Habits</div>
+            </div>
+            <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.75rem;">
+              Click to instantly add a suggested eco habit:
+            </p>
+            <div id="suggested-habits" class="suggested-habits"></div>
+          </div>
+        </div>
+
+        <!-- Habit List -->
+        <div class="eco-card">
+          <div class="card-header-eco">
+            <div class="card-title-eco">🌿 My Eco Habits</div>
+            <button class="btn-eco btn-eco-ghost" style="font-size:0.78rem;padding:0.3rem 0.7rem;"
+                    onclick="loadHabits()">↻ Refresh</button>
+          </div>
+          <div id="habits-list"></div>
+        </div>
+
+      </div>
+
+      <!-- Tips Banner -->
+      <div class="eco-card mt-3"
+           style="background:linear-gradient(135deg,rgba(34,197,94,0.06),rgba(20,184,166,0.04));
+                  border-color:rgba(34,197,94,0.2);">
+        <div class="card-header-eco">
+          <div class="card-title-eco">🔬 The Science of Habit Formation</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;font-size:0.85rem;">
+          <div>
+            <strong>🔁 Habit Loop</strong><br>
+            <span style="color:var(--text-secondary);">Cue → Routine → Reward. Attach eco habits to existing routines for best results.</span>
+          </div>
+          <div>
+            <strong>📅 21 to 66 Days</strong><br>
+            <span style="color:var(--text-secondary);">New habits take 21–66 days to form. Track your streak to stay motivated.</span>
+          </div>
+          <div>
+            <strong>🔥 Streak Power</strong><br>
+            <span style="color:var(--text-secondary);">Maintaining streaks activates motivation circuits. Even one missed day — just restart!</span>
+          </div>
+          <div>
+            <strong>🤝 Social Proof</strong><br>
+            <span style="color:var(--text-secondary);">Share your habits with friends. Community support increases habit retention by 65%.</span>
+          </div>
+        </div>
+      </div>
+
+    </section><!-- /panel-habits -->
+
+
+    <!-- ═══════════════════════════════════════════════════════
+         PANEL 5: RECYCLING GUIDE
+    ═══════════════════════════════════════════════════════ -->
+    <section id="panel-recycling" class="panel">
+      <div class="section-title">♻️ Recycling Guide</div>
+      <p class="sub-title">
+        Look up any item to get AI-powered recycling guidance. Powered by IBM Watsonx.ai + RAG.
+      </p>
+
+      <!-- Search Form -->
+      <div class="eco-card mb-4">
+        <div class="card-header-eco">
+          <div class="card-title-eco">🔍 Search Any Item</div>
+        </div>
+        <form id="recycle-form" class="d-flex gap-2 flex-wrap">
+          <input type="text" id="recycle-input" class="eco-input"
+                 placeholder="e.g. old laptop, pizza box, battery, coffee cup..."
+                 style="flex:1;min-width:200px;" required />
+          <button id="recycle-btn" type="submit" class="btn-eco btn-eco-primary">
+            ♻️ Find Out How to Recycle
+          </button>
+        </form>
+        <div id="recycle-result"></div>
+      </div>
+
+      <!-- Common Items Quick Reference -->
+      <div class="eco-card mb-3">
+        <div class="card-header-eco">
+          <div class="card-title-eco">⚡ Common Items Quick Reference</div>
+          <span class="rag-badge">📚 Click for AI guidance</span>
+        </div>
+        <div class="recycle-grid">
+          <div class="recycle-card can-recycle" onclick="quickRecycle('aluminium can')">
+            <div class="rc-icon">🥫</div>
+            <div class="rc-label">Aluminium Can</div>
+          </div>
+          <div class="recycle-card can-recycle" onclick="quickRecycle('glass bottle')">
+            <div class="rc-icon">🍶</div>
+            <div class="rc-label">Glass Bottle</div>
+          </div>
+          <div class="recycle-card can-recycle" onclick="quickRecycle('cardboard box')">
+            <div class="rc-icon">📦</div>
+            <div class="rc-label">Cardboard</div>
+          </div>
+          <div class="recycle-card can-recycle" onclick="quickRecycle('plastic bottle PET')">
+            <div class="rc-icon">🧴</div>
+            <div class="rc-label">Plastic Bottle</div>
+          </div>
+          <div class="recycle-card cannot-recycle" onclick="quickRecycle('polystyrene foam packaging')">
+            <div class="rc-icon">🫙</div>
+            <div class="rc-label">Polystyrene</div>
+          </div>
+          <div class="recycle-card special-disposal" onclick="quickRecycle('old laptop computer')">
+            <div class="rc-icon">💻</div>
+            <div class="rc-label">Old Laptop</div>
+          </div>
+          <div class="recycle-card special-disposal" onclick="quickRecycle('AA batteries')">
+            <div class="rc-icon">🔋</div>
+            <div class="rc-label">Batteries</div>
+          </div>
+          <div class="recycle-card cannot-recycle" onclick="quickRecycle('greasy pizza box')">
+            <div class="rc-icon">🍕</div>
+            <div class="rc-label">Pizza Box</div>
+          </div>
+          <div class="recycle-card can-recycle" onclick="quickRecycle('newspaper and magazines')">
+            <div class="rc-icon">📰</div>
+            <div class="rc-label">Newspaper</div>
+          </div>
+          <div class="recycle-card special-disposal" onclick="quickRecycle('old mobile phone smartphone')">
+            <div class="rc-icon">📱</div>
+            <div class="rc-label">Old Phone</div>
+          </div>
+          <div class="recycle-card cannot-recycle" onclick="quickRecycle('plastic film bag')">
+            <div class="rc-icon">🛍️</div>
+            <div class="rc-label">Plastic Film</div>
+          </div>
+          <div class="recycle-card can-recycle" onclick="quickRecycle('food scraps composting')">
+            <div class="rc-icon">🥬</div>
+            <div class="rc-label">Food Scraps</div>
+          </div>
+        </div>
+        <div class="d-flex gap-3 mt-3 flex-wrap">
+          <span class="d-flex align-items-center gap-1" style="font-size:0.8rem;">
+            <span style="width:12px;height:12px;background:var(--eco-green);border-radius:2px;flex-shrink:0;"></span> Can Recycle
+          </span>
+          <span class="d-flex align-items-center gap-1" style="font-size:0.8rem;">
+            <span style="width:12px;height:12px;background:var(--eco-red);border-radius:2px;flex-shrink:0;"></span> Cannot Recycle
+          </span>
+          <span class="d-flex align-items-center gap-1" style="font-size:0.8rem;">
+            <span style="width:12px;height:12px;background:var(--eco-amber);border-radius:2px;flex-shrink:0;"></span> Special Disposal
+          </span>
+        </div>
+      </div>
+
+      <!-- Key Recycling Facts -->
+      <div class="eco-card">
+        <div class="card-header-eco">
+          <div class="card-title-eco">📊 Key Recycling Facts</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;">
+          <div class="eco-alert eco-alert-success">
+            <strong>♻️ Aluminium saves 95% energy</strong> vs producing new metal from raw ore.
+          </div>
+          <div class="eco-alert eco-alert-info">
+            <strong>📄 Paper recycled ~7 times</strong> before fibres get too short to bond again.
+          </div>
+          <div class="eco-alert eco-alert-success">
+            <strong>🍶 Glass is infinite</strong> — can be recycled endlessly without quality loss.
+          </div>
+          <div class="eco-alert eco-alert-warning">
+            <strong>📱 E-waste is toxic</strong> — contains lead, mercury. Always use WEEE certified disposal.
+          </div>
+        </div>
+      </div>
+
+    </section><!-- /panel-recycling -->
+
+
+    <!-- ═══════════════════════════════════════════════════════
+         PANEL 6: GREEN PRODUCTS
+    ═══════════════════════════════════════════════════════ -->
+    <section id="panel-products" class="panel">
+      <div class="section-title">🛒 Green Product Recommendations</div>
+      <p class="sub-title">
+        Eco-certified products that make a real environmental difference. Look for trusted certifications.
+      </p>
+
+      <!-- Filter Buttons -->
+      <div class="d-flex gap-2 flex-wrap mb-4">
+        <button class="product-filter-btn btn-eco btn-eco-primary active" data-filter="all"
+                onclick="filterProducts('all')">All</button>
+        <button class="product-filter-btn btn-eco btn-eco-ghost" data-filter="home"
+                onclick="filterProducts('home')">🏠 Home</button>
+        <button class="product-filter-btn btn-eco btn-eco-ghost" data-filter="kitchen"
+                onclick="filterProducts('kitchen')">🍳 Kitchen</button>
+        <button class="product-filter-btn btn-eco btn-eco-ghost" data-filter="fashion"
+                onclick="filterProducts('fashion')">👗 Fashion</button>
+        <button class="product-filter-btn btn-eco btn-eco-ghost" data-filter="electronics"
+                onclick="filterProducts('electronics')">📱 Electronics</button>
+        <button class="product-filter-btn btn-eco btn-eco-ghost" data-filter="personal care"
+                onclick="filterProducts('personal care')">🧴 Personal Care</button>
+      </div>
+
+      <div id="products-grid" class="products-grid"></div>
+
+      <!-- Certifications Guide -->
+      <div class="eco-card mt-4">
+        <div class="card-header-eco">
+          <div class="card-title-eco">🏷️ Understanding Eco Certifications</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.75rem;font-size:0.85rem;">
+          <div><span class="cert-badge fsc me-2">FSC</span><span style="color:var(--text-secondary);">Forest Stewardship Council — sustainable wood &amp; paper</span></div>
+          <div><span class="cert-badge star me-2">Energy Star</span><span style="color:var(--text-secondary);">EPA verified energy efficiency — 10–50% savings</span></div>
+          <div><span class="cert-badge fairtrade me-2">Fair Trade</span><span style="color:var(--text-secondary);">Fair wages &amp; conditions for producers in Global South</span></div>
+          <div><span class="cert-badge organic me-2">GOTS</span><span style="color:var(--text-secondary);">Global Organic Textile Standard — organic fibres</span></div>
+          <div><span class="cert-badge star me-2">B Corp</span><span style="color:var(--text-secondary);">Rigorous social &amp; environmental performance standards</span></div>
+          <div><span class="cert-badge fsc me-2">WaterSense</span><span style="color:var(--text-secondary);">EPA certified water efficient products</span></div>
+        </div>
+        <div class="eco-alert eco-alert-warning mt-3">
+          ⚠️ <strong>Avoid greenwashing:</strong> Always look for third-party certified claims.
+          "Natural", "green", "eco-friendly" with no certification may be marketing, not science.
+        </div>
+      </div>
+
+    </section><!-- /panel-products -->
+
+
+    <!-- ═══════════════════════════════════════════════════════
+         PANEL 7: LOCAL ECO SCHEMES
+    ═══════════════════════════════════════════════════════ -->
+    <section id="panel-schemes" class="panel">
+      <div class="section-title">🏛️ Local Environmental Schemes</div>
+      <p class="sub-title">
+        Government grants, community initiatives, and global sustainability programmes you can join today.
+      </p>
+
+      <!-- Region Filter -->
+      <div class="d-flex gap-2 flex-wrap mb-4">
+        <button class="scheme-filter-btn btn-eco btn-eco-primary active" data-region="all"
+                onclick="filterSchemes('all')">🌍 All Regions</button>
+        <button class="scheme-filter-btn btn-eco btn-eco-ghost" data-region="US"
+                onclick="filterSchemes('US')">🇺🇸 United States</button>
+        <button class="scheme-filter-btn btn-eco btn-eco-ghost" data-region="UK"
+                onclick="filterSchemes('UK')">🇬🇧 United Kingdom</button>
+        <button class="scheme-filter-btn btn-eco btn-eco-ghost" data-region="EU"
+                onclick="filterSchemes('EU')">🇪🇺 Europe</button>
+        <button class="scheme-filter-btn btn-eco btn-eco-ghost" data-region="Global"
+                onclick="filterSchemes('Global')">🌐 Global</button>
+      </div>
+
+      <div id="schemes-list"></div>
+
+      <!-- Ask EcoGuide Banner -->
+      <div class="eco-card mt-2"
+           style="background:linear-gradient(135deg,rgba(34,197,94,0.06),rgba(20,184,166,0.04));
+                  border-color:rgba(34,197,94,0.2);text-align:center;padding:2rem;">
+        <div style="font-size:2.5rem;margin-bottom:0.75rem;">🤖</div>
+        <div style="font-weight:700;font-size:1rem;margin-bottom:0.5rem;">
+          Can't find a local scheme?
+        </div>
+        <div style="font-size:0.88rem;color:var(--text-secondary);margin-bottom:1rem;">
+          Ask EcoGuide to help you find schemes specific to your city or region.
+        </div>
+        <button class="btn-eco btn-eco-primary"
+                onclick="useQuickPrompt('What government grants and eco schemes are available for homeowners in my area for renewable energy and insulation?');showPanel(\'chat\')">
+          Ask EcoGuide About Local Schemes →
+        </button>
+      </div>
+
+    </section><!-- /panel-schemes -->
+
+  </main><!-- /main-content -->
+</div><!-- /app-layout -->
+
+<!-- Toast Container -->
+<div id="toast-container" class="toast-container"></div>
+
+<!-- ─── Scripts ────────────────────────────────────────────── -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        crossorigin="anonymous"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+</body>
+</html>
